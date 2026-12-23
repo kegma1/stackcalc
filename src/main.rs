@@ -1,4 +1,5 @@
-use std::env;
+use std::{env, io};
+use std::io::IsTerminal;
 use std::process::exit;
 
 enum ArgErr {
@@ -8,12 +9,10 @@ enum ArgErr {
 
 fn main() {
     let mut args: Vec<String> = env::args().collect();
-    if args.len() <= 1 {
+    if io::stdin().is_terminal() && args.len() <= 1 {
         print_usage(&args);
         exit(1);
     }
-
-    let item_amount = args.pop();
 
     let help_set = get_option(&args, "-h", "--help");
     if let Ok(_) = help_set {
@@ -21,34 +20,50 @@ fn main() {
         exit(0);
     }
 
-    // If the first argument is ok the value is stored in amount, if it fails in any way it goes into tui mode.
-    match item_amount {
+    let item_amount = if io::stdin().is_terminal() {
+        args.pop()
+    } else {
+        let mut buf = String::new();
+        let res = {
+            let stdin = io::stdin();
+            stdin.read_line(&mut buf)
+        };
+        match res {
+            Ok(_) => Some(buf),
+            Err(_) => None
+        }
+    };
+
+    let amount: u32 = match item_amount {
         Some(a) => {
-            let amount = match a.parse::<u32>() {
+            match a.trim().parse::<u32>() {
                 Ok(v) => v,
                 Err(_) => {
                     print_usage(&args);
                     exit(1);
                 }
-            };
-            let stack_size = match get_option(&args, "-s", "--size") {
-                Ok(x) => x,
-                Err(e) => match e {
-                    ArgErr::NotPassed => 64,
-                    ArgErr::Failed => {
-                        print_usage(&args);
-                        exit(1);
-                    }
-                }
-            };
-            let [stack, items] = total_to_stack(stack_size, amount);
-            println!("{} stacks and {} items", stack, items);
+            }
         }
         None => {
             print_usage(&args);
             exit(1);
-        },
-    }
+        }
+
+    };
+
+    let stack_size = match get_option(&args, "-s", "--size") {
+        Ok(x) => x,
+        Err(e) => match e {
+            ArgErr::NotPassed => 64,
+            ArgErr::Failed => {
+                print_usage(&args);
+                exit(1);
+            }
+        }
+    };
+
+    let [stack, items] = total_to_stack(stack_size, amount);
+    println!("{} stacks and {} items", stack, items);
 }
 
 fn print_usage(args: &Vec<String>) {
