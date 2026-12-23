@@ -20,7 +20,7 @@
 
         src = ./.;
 
-        cargoHash = "sha256-fhRfGPQdx0ErLjEXQKBinvkEYojDZlduXwiLhENzlY4=";
+        cargoLock.lockFile = ./Cargo.lock;
 
         meta = {
           description = "A rust program to calculate how many stacks is in a number. Primarily for Minecraft.";
@@ -38,12 +38,12 @@
     devShellOutputs = nixpkgs.lib.genAttrs systems (system: let
       pkgs = nixpkgs.legacyPackages.${system};
     in {
-      default = (packageFor systems).overrideAttrs (old: {
+      default = (packageFor system).overrideAttrs (old: {
         nativeBuildInputs = old.nativeBuildInputs ++ [pkgs.rust-analyzer];
       });
     });
   in {
     packages = packageOutputs;
-    devshells = devShellOutputs;
+    devShells = devShellOutputs;
   };
 }
